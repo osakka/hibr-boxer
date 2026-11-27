@@ -30,6 +30,10 @@ check-retro: all
 check-boxer: $(B)/retro.so $(B)/testcore.so $(B)/rl_shot
 	python3 tests/boxer.py
 
+# A game window in a held desktop reaches a display as pixels (needs a hibr with ADR 0050's app processes, 0.99.560).
+check-boxer-held: $(B)/retro.so $(B)/testcore.so
+	python3 tests/boxer_held.py
+
 # DOSBox Pure, from the source pinned in cores/PINS, into build/cores: the one way the core is built.
 core:
 	rm -rf $(B)/corework $(B)/cores
