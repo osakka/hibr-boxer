@@ -4,6 +4,15 @@ What shipped, newest first. **Boxer** is the app (the catalogue's `boxer`, with 
 `boxerset`); **hibr-retro** is the deb (the `retro` module and DOSBox Pure). A line names the hibr
 or Blit release a feature needs when it needs one. Dates are 2026.
 
+## Boxer 1.40.2 (Nov 27)
+- `bx_gamelist` answers the games as its result (`ret`, a box path to a line) as well as filling
+  `BX_GAMELIST`, so the Browser's "Use as cover" lists them when it asks Boxer from its own process
+  (hibr 0.99.560 runs each app in a process of its own). Works on any hibr.
+
+## Boxer 1.40.1
+- A list a field opens starts on the value already chosen (the hibr-wide sweep, published to the catalogue
+  before this repository had it).
+
 ## Boxer 1.40 (Nov 8)
 - Tarballs (`.tar`, `.tar.gz`, `.tgz`) are opened by hibr's `archive` module alone, including one made with
   `tar czf x.tgz .` (hibr #487, fixed in 0.99.468); `tar` is only for `.tar.xz` and `.tar.bz2` now. Needs
