@@ -30,6 +30,16 @@ atexit.register(_scrub)
 CORE = ROOT + "/build/testcore.so"
 RETRO = ROOT + "/build/retro.so"
 DESK = HIBR_TREE + "/programs/desktop/desktop.hibr"
+# What a unit-level check sources in place of the desktop: a plain hibr session (an app file sourced outside the desktop is
+# ordinary source, ADR 0050) with the few platform functions an app's top level and these paths call stood in.
+UNIT = os.path.join(tempfile.mkdtemp(prefix="hibr-boxer-unit-"), "unit.hibr")
+open(UNIT, "w").write("""dt_has() { command -v "$1" > /dev/null; }
+dt_notep() { echo "note: $2" >&2; }
+dt_log() { :; }
+dt_app() { :; }
+dt_openerverb() { :; }
+dt_keep() { :; }
+""")
 ENVBASE = {"XDG_RUNTIME_DIR": D, "HIBR_RETRO_AUDIO": "none", "BP_CORE": CORE,
            "BP_SYS": D + "/sys", "BX_CAPTURE": "seamless", "BX_CONFIRM": "off", "BX_MOUSE": "direct", "BX_MOUSEV": "2", "HIBR_MODPATH": ROOT + "/build:/usr/lib/hibr", "XDG_CACHE_HOME": D + "/cache"}
 
@@ -74,7 +84,7 @@ hb = sx.HIBR
 import subprocess
 r = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\njson parse BPJ \"$(< '%s/boxer.json')\"\n"
                     "mkdir -p %s/o; f := bp_conf '%s' %s/o; cat \"$f\""
-                    % (load("console"), DESK, ROOT, box, D, box, D)],
+                    % (load("console"), UNIT, ROOT, box, D, box, D)],
                    capture_output=True, text=True, env=dict(os.environ, **ENVBASE), timeout=60)
 out = r.stdout
 check("the person's own settings come first", "[cpu]\ncycles=max" in out, out[:300])
@@ -418,7 +428,7 @@ sysd = os.path.join(D, "sysmidi")
 os.makedirs(sysd)
 q = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\nBX_MIDIDIR=%s\nBP_SYS=%s\n"
                     "echo \"list=$(bp_midilist | tr '\\n' ' ')\"; bp_midilink; ls %s | tr '\\n' ' '"
-                    % (load("console"), DESK, ROOT, md, sysd, sysd)],
+                    % (load("console"), UNIT, ROOT, md, sysd, sysd)],
                    capture_output=True, text=True, env=dict(os.environ, **ENVBASE), timeout=60)
 check("the folder's synths are listed (an MT-32 control ROM, an SC-55 ROM1.BIN, a SoundFont; not the rest)",
       "list=MT32_CONTROL.ROM gm.sf2 ROM1.BIN" in q.stdout.replace("  ", " ") or
@@ -454,9 +464,11 @@ shutil.rmtree(ish, True)
 os.makedirs(ish)
 
 
-def imp(*a):
+def imp(*a, desktop=False):
+    """Run lines with Boxer's code loaded: in a plain hibr session with the platform stood in (the unit-level checks), or, with
+    desktop=True, after the desktop itself, for a check of what Boxer registers with it."""
     q = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\n. %s/apps/Games/boxer.hibr\nBX_SHELF=%s\n%s"
-                        % (load("console"), DESK, ROOT, ROOT, ish, "\n".join(a))],
+                        % (load("console"), DESK if desktop else UNIT, ROOT, ROOT, ish, "\n".join(a))],
                        capture_output=True, text=True, env=dict(os.environ, **ENVBASE), timeout=60)
     return q.stdout, q.stderr
 
@@ -804,7 +816,7 @@ os.makedirs(vox)
 def voo(js):
     open(vox + "/boxer.json", "w").write(js)
     r = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\njson parse BPJ \"$(< '%s/boxer.json')\"\nv := bp_voodoo BPJ; echo \"[$v]\"\n"
-                        % (load("console"), DESK, ROOT, vox)],
+                        % (load("console"), UNIT, ROOT, vox)],
                        capture_output=True, text=True, env=dict(os.environ, **ENVBASE), timeout=60)
     return r.stdout.strip() + r.stderr
 check("a game with no Voodoo setting leaves the core's own: nothing is passed", voo('{"boxer":1}') == "[]", voo('{"boxer":1}'))
@@ -818,7 +830,7 @@ check("Voodoo off is passed as off", got == "[dosbox_pure_voodoo=off]", got)
 def mousedef(**env):
     e = {k: v for k, v in os.environ.items() if not k.startswith("BX_")}
     e.update(env)
-    r = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\necho \"mouse=$BX_MOUSE v=$BX_MOUSEV\"\n" % (load("console"), DESK, ROOT)],
+    r = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\necho \"mouse=$BX_MOUSE v=$BX_MOUSEV\"\n" % (load("console"), UNIT, ROOT)],
                        capture_output=True, text=True, env=e, timeout=60)
     return r.stdout.strip() + r.stderr
 got = mousedef()
@@ -834,7 +846,7 @@ check("and an off is never touched", "mouse=off v=2" in got, got)
 # waiting loops. The names stand for the core's own cycles.
 def lim(*names):
     r = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\nfor n in %s; do v := bp_limit \"$n\"; echo \"$n=$v\"; done\n"
-                        % (load("console"), DESK, ROOT, " ".join(names))],
+                        % (load("console"), UNIT, ROOT, " ".join(names))],
                        capture_output=True, text=True, env=dict(os.environ, **ENVBASE), timeout=60)
     return r.stdout.split() + ([r.stderr] if r.stderr.strip() else [])
 got = lim("unlimited", "pentium2", "pentium", "486dx2", "486dx", "386", "bogus")
@@ -923,12 +935,12 @@ if shutil.which("xorriso"):
 
 # Boxer registers itself for .boxer folders (hibr #318): a box is a bundle, opened by the game window, with Get Info as a verb.
 out, err = imp("mkdir -p %s/bun/X.boxer %s/bun/Y.dir; dt_isbundle %s/bun/X.boxer && echo bundle; dt_isbundle %s/bun/Y.dir && echo plain; "
-               "dt_openverbs %s/bun/X.boxer; echo \"verb=${DT_OVLIST[*]}:${DT_OPENVERBS[0][label]}:${DT_OPENVERBS[0][app]}\"" % ((D,) * 5))
+               "dt_openverbs %s/bun/X.boxer; echo \"verb=${DT_OVLIST[*]}:${DT_OPENVERBS[0][label]}:${DT_OPENVERBS[0][app]}\"" % ((D,) * 5), desktop=True)
 check("a .boxer folder is a bundle for Boxer, and has Get Info... as a verb that opens the settings window",
       "bundle" in out and "plain" not in out and "Get Info..." in out and ":boxerinfo" in out, out + err)
 
 # The verbs Files offers on a .boxer folder: Get Info, Find Cover and Game Is Already Installed, each a small window.
-out, err = imp("mkdir -p %s/bun/V.boxer; dt_openverbs %s/bun/V.boxer; for i in \"${DT_OVLIST[@]}\"; do echo \"verb=${DT_OPENVERBS[$i][label]}\"; done" % (D, D))
+out, err = imp("mkdir -p %s/bun/V.boxer; dt_openverbs %s/bun/V.boxer; for i in \"${DT_OVLIST[@]}\"; do echo \"verb=${DT_OPENVERBS[$i][label]}\"; done" % (D, D), desktop=True)
 check("a .boxer folder is offered Get Info, Find Cover and Game Is Already Installed",
       all(w in out for w in ("verb=Get Info...", "verb=Find Cover...", "verb=Game Is Already Installed...")), out + err)
 t = appdesk("boxerdone", os.path.join(shelf, "Beta Racer.boxer"))
@@ -1083,7 +1095,7 @@ cases = [("Prince of Persia", "Prince of Persia (1990)"), ("PRINCE", "Prince of 
          ("MegaMaze", "Mega Maze"), ("Sokoban", "Soko-Ban"), ("Command & Conquer", "Command and Conquer (1995)"), ("Warcraft 2", "Warcraft II - Tides of Darkness"),
          ("Lemmmings", None), ("Paratrooper II", None), ("Last Half of Darkness II", None), ("Wheel of Fortune: Junior Edition", None), ("Best Drive", None),
          ("King's Quest VI", None), ("Prince of Persia 3", None), ("Doom", "DOOM (1993)")]
-script = "%s. %s\n. %s/apps/Games/boxer.hibr\n" % (load("console", RETRO), DESK, ROOT) + "".join(
+script = "%s. %s\n. %s/apps/Games/boxer.hibr\n" % (load("console", RETRO), UNIT, ROOT) + "".join(
     "r := bc_match %s %s/match.lst; echo \"%d|$r\"\n" % ("'" + t.replace("'", "'\\''") + "'", D, i) for i, (t, _) in enumerate(cases))
 q = subprocess.run([hb, "-c", script], capture_output=True, text=True, env=dict(os.environ, **ENVBASE), timeout=90)
 got = {int(l.split("|", 1)[0]): l.split("|", 1)[1] for l in q.stdout.split("\n") if "|" in l}
@@ -1180,14 +1192,14 @@ check("and a picture that is not a PNG, with no way here to convert it, is refus
 MODENV = dict(os.environ, **dict(ENVBASE, HIBR_MODPATH=ROOT + "/build:/usr/lib/hibr:" + os.path.dirname(sx.HIBR) + "/../lib/hibr"))
 # The download goes through hibr's fetch (not curl): under a desktop's strict vars it needs FETCH_STATUS declared, which a
 # test that fell back to curl would never have noticed. curl is made to fail here so only fetch can succeed.
-r_ = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\n. %s/apps/Games/boxer.hibr\ncurl() { return 1; }; need fetch && bc_get '%sDungeon%%20Keeper%%20(1997).png' '%s/viafetch.png' 1000000; echo \"st=$?\"" % (load("console", RETRO), DESK, ROOT, ROOT, url, D)], capture_output=True, text=True, env=MODENV, timeout=60)
+r_ = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\n. %s/apps/Games/boxer.hibr\ncurl() { return 1; }; need fetch && bc_get '%sDungeon%%20Keeper%%20(1997).png' '%s/viafetch.png' 1000000; echo \"st=$?\"" % (load("console", RETRO), UNIT, ROOT, ROOT, url, D)], capture_output=True, text=True, env=MODENV, timeout=60)
 out, err = r_.stdout, r_.stderr
 q = subprocess.run([hb, "-c", "need fetch"], capture_output=True, text=True, env=MODENV, timeout=30)
 if q.returncode == 0:
     check("a download through hibr's fetch works in a desktop file (curl made to fail)", "st=0" in out and os.path.exists(D + "/viafetch.png") and lit(D + "/viafetch.png"), (out, err))
 
 # Words that describe the picture and not the game are not searched for: "<game> box cover" finds the game.
-q = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/Games/boxer.hibr\nbc_candidates 'Dungeon Keeper box cover' 3" % (load("console", RETRO), DESK, ROOT)],
+q = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/Games/boxer.hibr\nbc_candidates 'Dungeon Keeper box cover' 3" % (load("console", RETRO), UNIT, ROOT)],
                    capture_output=True, text=True, env=dict(os.environ, **dict(ENVBASE, XDG_CACHE_HOME=D + "/cache")), timeout=60)
 check("a search for \"<game> box cover\" finds the game", "Dungeon Keeper" in q.stdout, (q.stdout, q.stderr[-200:]))
 
@@ -1196,7 +1208,7 @@ import base64
 open(D + "/tiny.jpg", "wb").write(base64.b64decode("/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzU5LjM3LjEwMAD/2wBDAAgQEBMQExYWFhYWFhoYGhsbGxoaGhobGxsdHR0iIiIdHR0bGx0dICAiIiUmJSMjIiMmJigoKDAwLi44ODpFRVP/xABzAAEBAAAAAAAAAAAAAAAAAAAFBgEBAAMBAAAAAAAAAAAAAAAABgIDAQQQAAICAQMEAwEBAAAAAAAAAAIBAxESAAQFMSIhE1IyYUEUEQACAQIGAQMFAQAAAAAAAAACAQMRBDEAEyEFEkFhFCKBJJJCUrH/wAARCAAQABADARIAAhIAAxIA/9oADAMBAAIRAxEAPwCZ9MnHcbCQGQSSAMjKMiTo8SFJrFqhPu/W/LWqGYYN5x+3X+iIMI44m7EqwEBt9yq8OmlPG2FrOfeWIJW67SCjH8SqP6relfXJzjuXmjuNEbKSRrymWG+9FE9lVZ2KZ3A3gmh+yGEYGluOubKQq/0VENfAqixdee7A+M924xK6G70miBNIVA6Nprv2VSSeFG0sq77eDw25CSIAGJEPsAAFWDxRYpY91ETHyll10Jy8U/IzSRDBKNVTQEd/X+UvjoZxt5czqks0stcdQ2b27eSba+mUllxVvBDqx30U7FbiCHatcaSl/njN8EITnfnJ2J2nt/brufWLWTUnUEXT5+dvXM+JljmK8CaQLY7rR+EhJEGkq4ExZVW+Cpn/2Q=="))
 q = subprocess.run([hb, "-c", "need img; img save"], capture_output=True, text=True, env=MODENV, timeout=30)
 if q.returncode == 2:
-    r_ = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\n. %s/apps/Games/boxer.hibr\nbx_setcover '%s' '%s/tiny.jpg'; echo \"st=$?\"" % (load("console", RETRO), DESK, ROOT, ROOT, gb, D)],
+    r_ = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\n. %s/apps/Games/boxer.hibr\nbx_setcover '%s' '%s/tiny.jpg'; echo \"st=$?\"" % (load("console", RETRO), UNIT, ROOT, ROOT, gb, D)],
                         capture_output=True, text=True, env=MODENV, timeout=60)
     out, err = r_.stdout, r_.stderr
     check("a JPEG is saved as a PNG and becomes the cover where hibr has img save", "st=0" in out and lit(gb + "/.cover.png"), (out, err))
