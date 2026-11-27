@@ -116,6 +116,16 @@ int main(int ac, char **av)
 	rl_key(r, RETROK_LEFT, 0, 0, 0);
 	nap(60);
 	ck(pix(r, 6, 18, &cr, &cg, &cb) == 0 && !near3(cr, cg, cb, 0, 255, 0), "an explicit release lets go at once");
+	{
+		unsigned *ss = dl ? dlsym(dl, "tc_samestep") : 0;
+		unsigned before = ss ? *ss : 0;
+
+		rl_key(r, RETROK_RIGHT, 0, 0, 1);
+		rl_key(r, RETROK_RIGHT, 0, 0, 0);
+		rl_hold(r, RETROK_UP, 0, 0, 1);
+		nap(300);
+		ck(ss && *ss == before, "a key's press and release never reach the core in one step, however quick the tap");
+	}
 	rl_pointer(r, 0, 0, 1, 0);
 	nap(80);
 	ck(pix(r, 22, 18, &cr, &cg, &cb) == 0 && near3(cr, cg, cb, 0, 128, 255), "a pressed pointer is seen");

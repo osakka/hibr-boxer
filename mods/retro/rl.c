@@ -622,13 +622,18 @@ void rl_qkey(rl *r, unsigned code, uint32_t chr, unsigned mods, int down)
 	e->dead = 0;
 }
 
-/* Hand the core what was waiting: key events, and the release of keys whose time has run out. */
+/* Hand the core what was waiting: key events, and the release of keys whose time has run out. A key's release is never
+ * handed over in the step its press is: a core run late (its thread held up for a moment) would see a key go down and up
+ * inside one frame, and a DOS program reading the keyboard once a frame can miss that tap. A release that would be is put
+ * back for the next step. */
 void rl_pump(rl *r)
 {
-	int i, n;
-	rl_ke *ev;
+	int i, j, n, m;
+	rl_ke *ev, *later;
 	double now = ra_now();
+	unsigned char downnow[RETROK_LAST];
 
+	memset(downnow, 0, sizeof downnow);
 	pthread_mutex_lock(&r->mu);
 	for (i = 0; i < r->nhold; i++)
 		if (r->hold[i].dead <= now) {
@@ -639,9 +644,26 @@ void rl_pump(rl *r)
 	n = r->nev;
 	r->ev = 0;
 	r->nev = 0;
-	for (i = 0; i < n; i++)
-		if (ev[i].code < RETROK_LAST)
+	later = 0;
+	m = 0;
+	for (i = 0, j = 0; i < n; i++) {
+		if (ev[i].code < RETROK_LAST) {
+			if (ev[i].down)
+				downnow[ev[i].code] = 1;
+			else if (downnow[ev[i].code]) {
+				later = xr(later, sizeof *later * (size_t)(m + 1));
+				later[m++] = ev[i];
+				continue;
+			}
 			r->keys[ev[i].code] = (unsigned char)ev[i].down;
+		}
+		ev[j++] = ev[i];
+	}
+	n = j;
+	if (m) {
+		r->ev = later;
+		r->nev = m;
+	}
 	pthread_mutex_unlock(&r->mu);
 	for (i = 0; i < n; i++)
 		if (r->kcb)

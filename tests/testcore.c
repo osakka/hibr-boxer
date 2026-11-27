@@ -21,7 +21,8 @@ struct retro_keyboard_callback tc_kcb;
 int tc_fmt = RETRO_PIXEL_FORMAT_XRGB8888;
 int tc_w = 320, tc_h = 200;
 unsigned long tc_n;
-unsigned tc_keyev, tc_keydown_evs, tc_keyup_evs;
+unsigned tc_keyev, tc_keydown_evs, tc_keyup_evs, tc_samestep;
+static unsigned long tc_lastdown = ~0UL;
 unsigned tc_shot;
 unsigned long tc_nkeys;
 double tc_phase;
@@ -36,10 +37,14 @@ void tc_key(bool down, unsigned code, uint32_t chr, uint16_t mods)
 	tc_keyev++;
 	if (down && chr == 'q')
 		tc_env(RETRO_ENVIRONMENT_SHUTDOWN, 0);
-	if (down)
+	if (down) {
 		tc_keydown_evs++;
-	else
+		tc_lastdown = tc_n;
+	} else {
 		tc_keyup_evs++;
+		if (tc_lastdown == tc_n)
+			tc_samestep++;
+	}
 }
 
 unsigned retro_api_version(void)

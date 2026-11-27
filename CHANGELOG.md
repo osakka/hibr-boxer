@@ -13,6 +13,13 @@ or Blit release a feature needs when it needs one. Dates are 2026.
 - A list a field opens starts on the value already chosen (the hibr-wide sweep, published to the catalogue
   before this repository had it).
 
+## hibr-retro 0.1.10 (Nov 27)
+- **A key's press and release never reach the core in one step.** A key held for Key Held ms (a terminal that reports
+  presses only) is let go after that time; if the core's thread had been held up for a moment, the press and the release
+  were handed over together and a DOS program reading the keyboard once a frame sometimes missed the tap (found when
+  Boxer's apps began to run in processes of their own: the first key of a program waiting for one was ignored about half the
+  time). The release is now put back for the next step. Module only; Boxer is unchanged.
+
 ## Boxer 1.40 (Nov 8)
 - Tarballs (`.tar`, `.tar.gz`, `.tgz`) are opened by hibr's `archive` module alone, including one made with
   `tar czf x.tgz .` (hibr #487, fixed in 0.99.468); `tar` is only for `.tar.xz` and `.tar.bz2` now. Needs
