@@ -15,6 +15,8 @@ import screen as sx
 from screen import Term, check, report, load
 
 D = tempfile.mkdtemp(prefix="hibr-boxer-keys-")
+import atexit
+atexit.register(lambda d=D: shutil.rmtree(d, True))
 CORE = ROOT + "/build/testcore.so"
 RETRO = ROOT + "/build/retro.so"
 DESK = HIBR_TREE + "/programs/desktop/desktop.hibr"

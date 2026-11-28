@@ -19,6 +19,7 @@ def _scrub(d=D, pid=os.getpid()):
     if os.getpid() != pid:
         return
     shutil.rmtree(d, True)
+    shutil.rmtree(os.path.dirname(UNIT), True)
     for f in glob.glob("/tmp/hibr-boxer*-%d.hibr" % pid):
         try:
             os.remove(f)
