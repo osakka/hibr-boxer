@@ -18,6 +18,10 @@ or Blit release a feature needs when it needs one. Dates are 2026.
   change a kept setting; a plain assignment to one is refused there, so no Control Panel > Boxer row would have saved.
   The pane's rows, the folder, colour, search, engine and MIDI-folder dialogs and the mouse migration all use it; defaults
   that depend on a computed value are plain default expansions. Needs hibr 0.99.560.
+- **Key releases no longer depend on the desktop's DT_PHASEWIN**, which does not reach an app's process (so on 0.99.560 every
+  key would have fallen back to Key Held, even on Blit). A window now knows the terminal reports releases once it has seen
+  one (the contract is `dt_keyphases`, then DT_KEYPHASE in `_key`); until then, and on a terminal with no key events, a press
+  is held for Key Held ms. Proved end to end by tests/boxer_keys.py (`make check-boxer-keys`).
 
 ## hibr-retro 0.1.10 (Nov 27)
 - **A key's press and release never reach the core in one step.** A key held for Key Held ms (a terminal that reports
