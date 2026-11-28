@@ -6,6 +6,7 @@ import os, shutil, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HIBR_TREE = os.environ.get("HIBR_TREE", os.path.join(ROOT, "..", "hibr"))
 sys.path.insert(0, os.path.join(HIBR_TREE, "tests"))
+os.environ["HIBR_MODPATH"] = HIBR_TREE + "/build/mods:" + ROOT + "/build"
 import screen as sx
 from screen import Term, check, report, load
 
@@ -39,9 +40,23 @@ dt_log() { :; }
 dt_app() { :; }
 dt_openerverb() { :; }
 dt_keep() { :; }
+dt_set() { while [ $# -ge 2 ]; do printf -v "$1" '%s' "$2"; shift 2; done; }
 """)
+
+
+# The working tree's Boxer, installed the way the catalogue installs it (ADR 0050: an app runs in a process of its own,
+# read by the desktop, never sourced into it) into a data folder the desktop sessions are given. hibr's install() puts
+# the suite's HIBR_MODPATH (set above, before screen is imported): this tree's modules, then the build folder with `retro`.
+def _install_boxer(data):
+    return sx.install(["boxer"], data, local={
+        "apps/Games/boxer.hibr": ROOT + "/apps/Games/boxer.hibr",
+        "apps/boxerplay.hibr": ROOT + "/apps/boxerplay.hibr",
+        "control-panel/boxerset.hibr": ROOT + "/control-panel/boxerset.hibr"})
+
+
+BXDATA = _install_boxer(os.path.join(D, "bxdata"))
 ENVBASE = {"XDG_RUNTIME_DIR": D, "HIBR_RETRO_AUDIO": "none", "BP_CORE": CORE,
-           "BP_SYS": D + "/sys", "BX_CAPTURE": "seamless", "BX_CONFIRM": "off", "BX_MOUSE": "direct", "BX_MOUSEV": "2", "HIBR_MODPATH": ROOT + "/build:/usr/lib/hibr", "XDG_CACHE_HOME": D + "/cache"}
+           "BP_SYS": D + "/sys", "BX_CAPTURE": "seamless", "BX_CONFIRM": "off", "BX_MOUSE": "direct", "BX_MOUSEV": "2", "HIBR_MODPATH": HIBR_TREE + "/build/mods:" + ROOT + "/build", "XDG_CACHE_HOME": D + "/cache"}
 
 
 def gamebox(name="Test Game"):
@@ -69,11 +84,11 @@ def notetext(t):
 def desk(body, box, pix=False, env=None, caps=None, pre=""):
     p = sx.scratch("boxer.hibr")
     open(p, "w").write(
-        "%s. %s\n. %s/apps/boxerplay.hibr\n"
+        "%s. %s\ndt_apps\n"
         "dt_open\n%s\nBID := dt_launch boxerplay \"%s\"\n%s\ndt_run\ndt_close\n"
-        % (load("console", RETRO), DESK, ROOT, pre, box, body))
+        % (load("console", RETRO), DESK, pre, box, body))
     kw = dict(cellw=8, cellh=16, caps=["kitty"]) if pix else dict(cellw=8, cellh=16, caps=caps) if caps else {}
-    return Term(p, rows=26, cols=82, settle=1.0, env=dict(ENVBASE, **(env or {})), **kw)
+    return Term(p, rows=26, cols=82, settle=1.0, env=dict(ENVBASE, XDG_DATA_HOME=BXDATA, **(env or {})), **kw)
 
 
 box = gamebox()
@@ -154,11 +169,11 @@ png(os.path.join(shelf, "Beta Racer.boxer", "cover.png"), 60, 80, (200, 40, 40))
 def appdesk(app, arg, pix=False, rows=40, cols=100, after=""):
     p = sx.scratch("boxerapp.hibr")
     open(p, "w").write(
-        "%s. %s\n. %s/apps/boxerplay.hibr\n. %s/apps/Games/boxer.hibr\n"
+        "%s. %s\ndt_apps\n"
         "dt_open\nBID := dt_launch %s \"%s\"\n%s\ndt_run\ndt_close\n"
-        % (load("console", "img", RETRO), DESK, ROOT, ROOT, app, arg, after))
+        % (load("console", "img", RETRO), DESK, app, arg, after))
     kw = dict(cellw=8, cellh=16, caps=["kitty"]) if pix else {}
-    return Term(p, rows=rows, cols=cols, settle=1.0, env=ENVBASE, **kw)
+    return Term(p, rows=rows, cols=cols, settle=1.0, env=dict(ENVBASE, XDG_DATA_HOME=BXDATA), **kw)
 
 
 # The Boxer window is where a game is brought in: a diskette and a CD in half blocks, in pixels and without.
@@ -206,7 +221,7 @@ def lockrun(mouse, can, steps):
     log = open(D + "/lock.log").read().split() if os.path.exists(D + "/lock.log") else []
     return log, open(D + "/lock.out").read().strip() if os.path.exists(D + "/lock.out") else "no output"
 log, out = lockrun("relative", True, 'boxerplay_mouse "$BID" rel none 4 3 rel\nboxerplay_mouse "$BID" rel left -1 5 rel\n')
-check("a click in a relative-mouse game asks the desktop for the lock, and its raw motion goes to the core", log[:1] == ["%s:on" % log[0].split(":")[0]] and out.startswith("8 3|1|1|"), (log, out))
+check("a click in a relative-mouse game asks the desktop for the lock, and its raw motion goes to the core", log[:1] == ["%s:on" % (log[0] if log else ":").split(":")[0]] and out.startswith("8 3|1|1|"), (log, out))
 log, out = lockrun("relative", True, 'boxerplay_mouse "$BID" rel none 4 3 rel\nboxerplay_mouse "$BID" unlock none 0 0 ""\n')
 check("the desktop's unlock after use ends the capture", out.endswith("|0|0|") or out.endswith("|0|0"), (log, out))
 log, out = lockrun("relative", True, 'boxerplay_mouse "$BID" unlock none 0 0 ""\n')
@@ -1189,7 +1204,7 @@ open(D + "/iface.jpg", "wb").write(b"\xff\xd8\xff\xe0" + bytes(300))
 out, err = imp("bx_setcover '%s' '%s/iface.jpg'; echo \"st=$?\"" % (gb, D))
 check("and a picture that is not a PNG, with no way here to convert it, is refused and nothing is kept", "st=1" in out and not os.path.exists(gb + "/.cover.png"), (out, err))
 
-MODENV = dict(os.environ, **dict(ENVBASE, HIBR_MODPATH=ROOT + "/build:/usr/lib/hibr:" + os.path.dirname(sx.HIBR) + "/../lib/hibr"))
+MODENV = dict(os.environ, **ENVBASE)
 # The download goes through hibr's fetch (not curl): under a desktop's strict vars it needs FETCH_STATUS declared, which a
 # test that fell back to curl would never have noticed. curl is made to fail here so only fetch can succeed.
 r_ = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/boxerplay.hibr\n. %s/apps/Games/boxer.hibr\ncurl() { return 1; }; need fetch && bc_get '%sDungeon%%20Keeper%%20(1997).png' '%s/viafetch.png' 1000000; echo \"st=$?\"" % (load("console", RETRO), UNIT, ROOT, ROOT, url, D)], capture_output=True, text=True, env=MODENV, timeout=60)

@@ -17,7 +17,7 @@
 strict
 
 
-app boxer "DOS games, one folder to a game" 1.40.2
+app boxer "DOS games, one folder to a game" 1.40.3
 # modules: img retro fetch archive
 # part: apps/boxerplay.hibr
 # part: control-panel/boxerset.hibr
@@ -47,7 +47,9 @@ fn bx_defshelf() {
 		ret "$HOME/Dos Games"
 	fi
 }
-[ -n "${BX_SHELF-}" ] || { BX_SHELF := bx_defshelf; }
+BX_DEFSHELF=
+BX_DEFSHELF := bx_defshelf
+BX_SHELF="${BX_SHELF-$BX_DEFSHELF}"
 command -v dt_keep > /dev/null && dt_keep BX_SHELF
 
 
@@ -162,10 +164,10 @@ declare -gA BCJ
 # `fetch` sets this; a desktop file under strict vars declares what a module sets for it.
 FETCH_STATUS=0
 BX_ART="${BX_ART-off}"
-BX_SEARCH="${BX_SEARCH-}"
-[ -n "$BX_SEARCH" ] || BX_SEARCH="{name} box cover"
-BX_ENGINE="${BX_ENGINE-}"
-[ -n "$BX_ENGINE" ] || BX_ENGINE="https://duckduckgo.com/?q={q}&iax=images&ia=images"
+BXA_SEARCH_DEF="{name} box cover"
+BXA_ENGINE_DEF="https://duckduckgo.com/?q={q}&iax=images&ia=images"
+BX_SEARCH="${BX_SEARCH:-$BXA_SEARCH_DEF}"
+BX_ENGINE="${BX_ENGINE:-$BXA_ENGINE_DEF}"
 command -v dt_keep > /dev/null && dt_keep BX_ART BX_SEARCH BX_ENGINE
 
 # The cover a box has, or nothing.

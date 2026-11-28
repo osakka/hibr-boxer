@@ -33,7 +33,7 @@
 strict
 
 
-app boxerplay "A DOS game from a gamebox" 0.39
+app boxerplay "A DOS game from a gamebox" 0.40
 # modules: retro
 command -v dt_app > /dev/null &&
 	dt_app boxerplay "Boxer Game" 26 90 many "▣" "" hidden
@@ -57,9 +57,8 @@ BX_SOUND="${BX_SOUND-on}"
 BX_MOUSE="${BX_MOUSE-relative}"
 # The mouse was direct until BX_MOUSEV 2; a setting still saying direct was the old default, not a choice.
 BX_MOUSEV="${BX_MOUSEV-}"
-if [ "$BX_MOUSEV" != 2 ]; then
-	[ "$BX_MOUSE" = direct ] && BX_MOUSE=relative
-	BX_MOUSEV=2
+if [ "$BX_MOUSEV" != 2 ] && command -v dt_set > /dev/null; then
+	if [ "$BX_MOUSE" = direct ]; then dt_set BX_MOUSE relative BX_MOUSEV 2; else dt_set BX_MOUSEV 2; fi
 fi
 BX_CARD="${BX_CARD-sb16}"
 BX_MIDIDIR="${BX_MIDIDIR-}"

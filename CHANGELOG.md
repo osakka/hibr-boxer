@@ -13,6 +13,12 @@ or Blit release a feature needs when it needs one. Dates are 2026.
 - A list a field opens starts on the value already chosen (the hibr-wide sweep, published to the catalogue
   before this repository had it).
 
+## Boxer 1.40.3 (Nov 28)
+- **Settings are saved through the desktop** (`dt_set`), the one way hibr 0.99.560 lets an app in a process of its own
+  change a kept setting; a plain assignment to one is refused there, so no Control Panel > Boxer row would have saved.
+  The pane's rows, the folder, colour, search, engine and MIDI-folder dialogs and the mouse migration all use it; defaults
+  that depend on a computed value are plain default expansions. Needs hibr 0.99.560.
+
 ## hibr-retro 0.1.10 (Nov 27)
 - **A key's press and release never reach the core in one step.** A key held for Key Held ms (a terminal that reports
   presses only) is let go after that time; if the core's thread had been held up for a moment, the press and the release
