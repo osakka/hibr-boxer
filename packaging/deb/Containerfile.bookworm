@@ -1,0 +1,8 @@
+# The environment hibr-retro is built in: Debian 12, so the module and the DOSBox Pure core link against glibc 2.36 and run on
+# every Debian and Ubuntu hibr-apt serves (built on a newer host they would need glibc 2.38: the C23 strtol names).
+FROM docker.io/library/debian:bookworm
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tcc make gcc g++ libc6-dev git \
+      dpkg-dev fakeroot binutils file ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
