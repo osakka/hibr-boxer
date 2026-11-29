@@ -13,6 +13,13 @@ or Blit release a feature needs when it needs one. Dates are 2026.
 - A list a field opens starts on the value already chosen (the hibr-wide sweep, published to the catalogue
   before this repository had it).
 
+## Boxer 1.40.5 (Nov 29)
+- **Search the web works in a hosted Find Cover.** It asked `dt_has browser_draw` before opening the Browser, which is false in an app's own
+  process (a function of another app is never there), so with the Browser installed it still said "The Browser is not installed". It now
+  asks the desktop to launch the Browser (which says so itself when there is none).
+- The test suite is ported to hibr's apps-in-their-own-processes model (hibr 0.99.560 and later): the unit checks run in plain hibr sessions,
+  the windows are driven by key and mouse events, and the Control Panel pane by hibr's own pane driver; 165 of 165 pass on 0.99.562.
+
 ## Boxer 1.40.4 (Nov 29)
 - Every kept setting now has its default written out on a top-level line the desktop can read (`NAME="${NAME-value}"`):
   1.40.3 left BX_SHELF, BX_SEARCH and BX_ENGINE without one, so the desktop logged "keeps X with no default written out"
