@@ -748,14 +748,14 @@ if dbp and os.path.exists(dbp):
 home = os.path.join(D, "home")
 os.makedirs(home + "/.local/share/hibr/shelf")
 def withhome(*lines):
-    q = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/Games/boxer.hibr\n%s" % (load("console"), DESK, ROOT, "\n".join(lines))],
+    q = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/Games/boxer.hibr\n%s" % (load("console"), UNIT, ROOT, "\n".join(lines))],
                        capture_output=True, text=True, env=dict(os.environ, HOME=home, XDG_DATA_HOME=home + "/.local/share",
                                                                XDG_RUNTIME_DIR=D, BX_SHELF=""), timeout=60)
     return q.stdout, q.stderr
-out, err = withhome("echo \"shelf=$BX_SHELF\"")
+out, err = withhome("echo \"shelf=$(bx_shelfp)\"")
 check("an older shelf is kept in use while there is no Dos Games folder", "shelf=%s/.local/share/hibr/shelf" % home in out, out + err)
 os.makedirs(home + "/Dos Games")
-out, err = withhome("echo \"shelf=$BX_SHELF\"")
+out, err = withhome("echo \"shelf=$(bx_shelfp)\"")
 check("the default shelf is Dos Games in the home folder once it is there", "shelf=%s/Dos Games" % home in out, out + err)
 q = subprocess.run([hb, "-c", "%s. %s\n. %s/apps/Games/boxer.hibr\n. %s/system/panel.hibr\n. %s/control-panel/boxerset.hibr\n"
                     "declare -gA CP; boxerset_rows 40 > /dev/null\n"

@@ -13,6 +13,13 @@ or Blit release a feature needs when it needs one. Dates are 2026.
 - A list a field opens starts on the value already chosen (the hibr-wide sweep, published to the catalogue
   before this repository had it).
 
+## Boxer 1.40.4 (Nov 29)
+- Every kept setting now has its default written out on a top-level line the desktop can read (`NAME="${NAME-value}"`):
+  1.40.3 left BX_SHELF, BX_SEARCH and BX_ENGINE without one, so the desktop logged "keeps X with no default written out"
+  at every login and started them empty. The three whose real default cannot be a literal (the shelf is in the person's
+  home, the search text and engine hold braces) are written as empty and the default is applied where they are used
+  (`bx_shelf`, the search and the engine), which is the same behaviour as before.
+
 ## Boxer 1.40.3 (Nov 28)
 - **Settings are saved through the desktop** (`dt_set`), the one way hibr 0.99.560 lets an app in a process of its own
   change a kept setting; a plain assignment to one is refused there, so no Control Panel > Boxer row would have saved.
