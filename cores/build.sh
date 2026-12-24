@@ -9,11 +9,20 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=${1:?workdir}
 out=${2:?outdir}
 mkdir -p "$work" "$out"
-while read -r name urls tag commit; do
+while read -r name urls tag commit sum; do
 	case $name in '#'*|'') continue ;; esac
 	eval "mirror=\${CORES_URL_$name:-}"
-	got= used=
-	for url in $mirror $(echo "$urls" | tr ',' ' '); do
+	# The pinned source kept in this repository, where there is no network
+	# (hibr-distributor's builder): its sum is the third word after PINS' commit.
+	kept=$here/src/dosbox-pure-$tag-$(echo "$commit" | cut -c1-7).tar.gz
+	got= used= tarred=
+	if [ -z "$mirror" ] && [ "$name" = dosbox_pure ] && [ -f "$kept" ]; then
+		[ "$(sha256sum "$kept" | cut -d' ' -f1)" = "$sum" ] || { echo "$name: $kept is not the source PINS names" >&2; exit 1; }
+		rm -rf "$work/$name" && mkdir -p "$work/$name"
+		tar -xzf "$kept" -C "$work/$name" --strip-components=1
+		used=${urls%%,*} tarred=1
+	fi
+	[ -n "$used" ] || for url in $mirror $(echo "$urls" | tr ',' ' '); do
 		rm -rf "$work/$name"
 		git clone --depth 1 --branch "$tag" "$url" "$work/$name" || continue
 		got=$(git -C "$work/$name" rev-parse HEAD)
@@ -27,7 +36,7 @@ while read -r name urls tag commit; do
 		grep -aq "$tag" "$work/dosbox_pure/dosbox_pure_libretro.so" || { echo "$name: the build does not carry its version $tag" >&2; exit 1; }
 		cp "$work/dosbox_pure/dosbox_pure_libretro.so" "$out/"
 		src=dosbox-pure-$tag-$(echo "$commit" | cut -c1-7).tar.gz
-		git -C "$work/dosbox_pure" archive --format=tar --prefix="dosbox-pure-$tag/" "$commit" | gzip -9n > "$out/$src"
+		if [ -n "$tarred" ]; then cp "$kept" "$out/$src"; else git -C "$work/dosbox_pure" archive --format=tar --prefix="dosbox-pure-$tag/" "$commit" | gzip -9n > "$out/$src"; fi
 		{
 			echo "core: $name"
 			echo "source: $used"

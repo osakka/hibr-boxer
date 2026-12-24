@@ -1,3 +1,3 @@
-# core  url[,url...]  tag  commit
+# core  url[,url...]  tag  commit  sha256 of its source kept in cores/src
 # More than one url is tried in turn; whichever answers must hold exactly the commit named here.
-dosbox_pure https://codeberg.org/schelling/dosbox-pure.git 1.0-preview7 cdaea10ce8cac231bc341ca05d4c5e4e5fe0fbd5
+dosbox_pure https://codeberg.org/schelling/dosbox-pure.git 1.0-preview7 cdaea10ce8cac231bc341ca05d4c5e4e5fe0fbd5 a6bc57f897b81a208dbb9f5fe6cef129107fbc115c6937ea42fff59ee8c3b086

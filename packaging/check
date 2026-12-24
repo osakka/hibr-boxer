@@ -1,0 +1,8 @@
+#!/usr/bin/env hibr
+# What an installed hibr-retro must do before a release of it is published,
+# run on a clean system by hibr-distributor's trial: its module loads into the
+# hibr published there, and the core it runs is there.
+set -u
+mod load retro || { echo "the retro module does not load"; exit 1; }
+[ -s /usr/lib/hibr/cores/dosbox_pure_libretro.so ] || { echo "no DOSBox Pure core"; exit 1; }
+echo "hibr-retro works"

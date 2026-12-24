@@ -1,0 +1,15 @@
+#!/bin/sh
+# builds: debian
+# needs: hibr
+# packages debian: g++
+# hibr-retro into the folder OUT, as hibr-distributor's builder asks (its
+# docs/packaging-build.md): the retro module against the hibr beside this
+# source, and DOSBox Pure from its pinned source in cores/src, no network used:
+#   packaging/build deb OUT
+set -eu
+[ $# = 2 ] || { echo "usage: packaging/build deb OUT" >&2; exit 2; }
+[ "$1" = deb ] || { echo "packaging/build: hibr-retro makes deb only, not $1" >&2; exit 2; }
+cd "$(dirname "$0")/.."
+make core > /dev/null
+HIBR=${HIBR:-$(cd ../hibr && pwd)} HR_HIBR_MIN=0.99.430 DEB_REVISION=${PKG_REVISION:-1} \
+	packaging/deb/build-deb.sh build/cores "$2"

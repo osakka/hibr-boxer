@@ -17,7 +17,7 @@ SRC=$(cd "$(dirname "$0")/../.." && pwd)
 CORES=${1:?usage: build-deb.sh CORES [outdir]}
 OUT=${2:-$SRC/build/deb}
 HIBR=${HIBR:-$SRC/../hibr}
-VER=${HR_VERSION:-0.1.10}
+VER=${HR_VERSION:-$(cat "$SRC/VERSION")}
 REV=${DEB_REVISION:-1}
 ARCH=$(dpkg --print-architecture)
 PKG=hibr-retro_${VER}-${REV}_${ARCH}
@@ -47,7 +47,6 @@ strip --strip-unneeded "$STAGE/usr/lib/hibr/retro.so" "$STAGE/usr/lib/hibr/cores
 glibc=$(for f in "$STAGE"/usr/lib/hibr/retro.so "$STAGE"/usr/lib/hibr/cores/*.so; do
 	objdump -T "$f"
 done | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1)
-size=$(du -sk "$STAGE/usr" | cut -f1)
 
 PIN=$(grep '^dosbox_pure ' cores/PINS)
 set -- $PIN
@@ -55,7 +54,8 @@ DBURL=${2%%,*} DBTAG=$3 DBCOMMIT=$4
 [ -f "$CORE.build" ] && DBURL=$(sed -n 's/^source: //p' "$CORE.build")
 SRCARCH= SRCSUM=
 [ -f "$CORE.build" ] && SRCARCH=$(sed -n 's/^source-archive: //p' "$CORE.build") SRCSUM=$(sed -n 's/^source-sha256: //p' "$CORE.build")
-SRCURL=https://osakka.github.io/hibr-apt/pool/main/h/hibr-retro/$SRCARCH
+SRCURL=/usr/share/doc/hibr-retro/$SRCARCH
+install -m 644 "$CORES/$SRCARCH" "$STAGE$SRCURL"
 cat > "$STAGE/usr/share/doc/hibr-retro/copyright" <<COPY
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: hibr-retro
@@ -72,7 +72,7 @@ Comment: DOSBox Pure, built unmodified from $DBURL
  at tag $DBTAG, commit $DBCOMMIT, by cores/build.sh in the source above.
  That repository is the source of this binary, and dosbox_pure_libretro.build
  in this directory records exactly what was built. The same source, as the
- tarball the binary was built from, is kept with this package:
+ tarball the binary was built from, is in this package:
  $SRCURL
  (sha256 $SRCSUM). The full text of the GPL is in
  /usr/share/common-licenses/GPL-2.
@@ -96,6 +96,7 @@ COPY
 install -m 644 mods/retro/README.md "$STAGE/usr/share/doc/hibr-retro/README.md"
 gzip -9n "$STAGE/usr/share/doc/hibr-retro/README.md"
 
+size=$(du -sk "$STAGE/usr" | cut -f1)
 cat > "$STAGE/DEBIAN/control" <<CTL
 Package: hibr-retro
 Version: $VER-$REV
