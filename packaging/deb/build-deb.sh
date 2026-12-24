@@ -59,7 +59,7 @@ install -m 644 "$CORES/$SRCARCH" "$STAGE$SRCURL"
 cat > "$STAGE/usr/share/doc/hibr-retro/copyright" <<COPY
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: hibr-retro
-Source: https://git.home.arpa/itdlabs/hibr-boxer
+Source: https://github.com/osakka/hibr-boxer
 
 Files: usr/lib/hibr/retro.so
 Copyright: osakka
@@ -107,7 +107,7 @@ Depends: hibr (>= $HMIN), libc6 (>= $glibc), libstdc++6, libgcc-s1
 Suggests: libpulse0 | libasound2 | libasound2t64
 Section: games
 Priority: optional
-Homepage: https://git.home.arpa/itdlabs/hibr-boxer
+Homepage: https://github.com/osakka/hibr-boxer
 Description: libretro frontend for hibr, with the DOSBox Pure core
  The retro module runs a libretro core inside hibr's own shell and draws
  its picture with hibr's renderer: pixels where the terminal takes them,
